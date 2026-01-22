@@ -51,7 +51,7 @@ export default function UrgentPage() {
                 </Button>
               </Link>
               <Link href="/urgent/provider/register">
-                <Button size="lg" variant="outline" className="border-white text-white hover:bg-primary-700 w-full sm:w-auto">
+                <Button size="lg" variant="secondary" className="border-white text-white hover:bg-primary-700 w-full sm:w-auto">
                   <Building2 className="w-5 h-5 mr-2" />
                   I'm a Provider
                 </Button>
@@ -179,7 +179,7 @@ export default function UrgentPage() {
               </div>
             </div>
             <Link href="/urgent/provider/register" className="inline-block mt-6">
-              <Button variant="outline">
+              <Button variant="secondary">
                 Register as Provider
                 <ArrowRight className="w-4 h-4 ml-2" />
               </Button>

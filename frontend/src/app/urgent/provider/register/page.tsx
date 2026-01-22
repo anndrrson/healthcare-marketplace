@@ -323,7 +323,7 @@ export default function ProviderRegisterPage() {
             </div>
 
             <div className="mt-8 flex justify-between">
-              <Button variant="outline" onClick={() => setStep(1)}>
+              <Button variant="secondary" onClick={() => setStep(1)}>
                 <ArrowLeft className="w-4 h-4 mr-2" /> Back
               </Button>
               <Button onClick={() => setStep(3)} disabled={!canProceedStep2}>
@@ -427,7 +427,7 @@ export default function ProviderRegisterPage() {
                 </div>
               ))}
 
-              <Button variant="outline" onClick={addProcedure} className="w-full">
+              <Button variant="secondary" onClick={addProcedure} className="w-full">
                 <Plus className="w-4 h-4 mr-2" />
                 Add Another Service
               </Button>
@@ -440,7 +440,7 @@ export default function ProviderRegisterPage() {
             )}
 
             <div className="mt-8 flex justify-between">
-              <Button variant="outline" onClick={() => setStep(2)}>
+              <Button variant="secondary" onClick={() => setStep(2)}>
                 <ArrowLeft className="w-4 h-4 mr-2" /> Back
               </Button>
               <Button onClick={handleSubmit} disabled={!canSubmit || mutation.isPending}>

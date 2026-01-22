@@ -164,7 +164,7 @@ export default function ProviderDashboardPage() {
               <h1 className="text-2xl font-bold text-gray-900">Provider Dashboard</h1>
               <p className="text-gray-600">{provider.provider_name}</p>
             </div>
-            <Button variant="outline" size="sm" onClick={() => refetch()}>
+            <Button variant="secondary" size="sm" onClick={() => refetch()}>
               <RefreshCw className="w-4 h-4 mr-2" />
               Refresh
             </Button>
@@ -370,7 +370,7 @@ export default function ProviderDashboardPage() {
 
                       <div className="flex gap-3">
                         <Button
-                          variant="outline"
+                          variant="secondary"
                           onClick={() => setRespondingTo(null)}
                         >
                           Cancel
