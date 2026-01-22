@@ -1,5 +1,7 @@
 'use client';
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || '${API_URL}';
+
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -41,7 +43,7 @@ interface SymptomCheckResult {
 }
 
 async function checkSymptoms(symptoms: string): Promise<SymptomCheckResult> {
-  const response = await fetch('http://localhost:3001/api/symptoms/check', {
+  const response = await fetch('${API_URL}/api/symptoms/check', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ symptoms }),

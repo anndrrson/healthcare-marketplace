@@ -22,6 +22,8 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || '${API_URL}';
+
 interface FormData {
   patient_name: string;
   patient_email: string;
@@ -69,7 +71,7 @@ interface MatchResult {
 }
 
 async function getCategories() {
-  const response = await fetch('http://localhost:3001/api/urgent/categories');
+  const response = await fetch('${API_URL}/api/urgent/categories');
   if (!response.ok) throw new Error('Failed to fetch categories');
   return response.json();
 }
@@ -82,13 +84,13 @@ async function fetchMatchedDoctors(procedure: string, postalCode: string, radius
     needed_within_days: neededWithinDays.toString(),
     limit: '50',
   });
-  const response = await fetch(`http://localhost:3001/api/urgent/match?${params}`);
+  const response = await fetch(`${API_URL}/api/urgent/match?${params}`);
   if (!response.ok) throw new Error('Failed to fetch matched doctors');
   return response.json();
 }
 
 async function submitRequest(data: FormData) {
-  const response = await fetch('http://localhost:3001/api/urgent/request', {
+  const response = await fetch('${API_URL}/api/urgent/request', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -106,7 +108,7 @@ async function submitRequest(data: FormData) {
 }
 
 async function submitReport(doctorId: string, reportType: string, waitDays?: number) {
-  const response = await fetch('http://localhost:3001/api/crowdsource/report', {
+  const response = await fetch('${API_URL}/api/crowdsource/report', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({

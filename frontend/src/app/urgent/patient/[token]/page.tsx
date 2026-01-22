@@ -1,5 +1,7 @@
 'use client';
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || '${API_URL}';
+
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/Button';
@@ -54,13 +56,13 @@ interface Response {
 }
 
 async function getRequestData(token: string) {
-  const response = await fetch(`http://localhost:3001/api/urgent/request/${token}/responses`);
+  const response = await fetch(`${API_URL}/api/urgent/request/${token}/responses`);
   if (!response.ok) throw new Error('Request not found');
   return response.json();
 }
 
 async function selectProvider(token: string, responseId: string) {
-  const response = await fetch(`http://localhost:3001/api/urgent/request/${token}/select/${responseId}`, {
+  const response = await fetch(`${API_URL}/api/urgent/request/${token}/select/${responseId}`, {
     method: 'POST',
   });
   if (!response.ok) throw new Error('Failed to select provider');

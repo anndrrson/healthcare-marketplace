@@ -1,5 +1,7 @@
 'use client';
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || '${API_URL}';
+
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -41,13 +43,13 @@ interface FormData {
 }
 
 async function getCategories() {
-  const response = await fetch('http://localhost:3001/api/urgent/categories');
+  const response = await fetch('${API_URL}/api/urgent/categories');
   if (!response.ok) throw new Error('Failed to fetch categories');
   return response.json();
 }
 
 async function registerProvider(data: FormData) {
-  const response = await fetch('http://localhost:3001/api/urgent/provider/register', {
+  const response = await fetch('${API_URL}/api/urgent/provider/register', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({

@@ -1,5 +1,7 @@
 'use client';
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || '${API_URL}';
+
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -46,13 +48,13 @@ interface Provider {
 }
 
 async function getProviderData(token: string) {
-  const response = await fetch(`http://localhost:3001/api/urgent/provider/${token}`);
+  const response = await fetch(`${API_URL}/api/urgent/provider/${token}`);
   if (!response.ok) throw new Error('Provider not found');
   return response.json();
 }
 
 async function getMatchingRequests(token: string) {
-  const response = await fetch(`http://localhost:3001/api/urgent/provider/${token}/requests`);
+  const response = await fetch(`${API_URL}/api/urgent/provider/${token}/requests`);
   if (!response.ok) throw new Error('Failed to fetch requests');
   return response.json();
 }
@@ -66,7 +68,7 @@ async function submitResponse(token: string, data: {
   accepts_patient_insurance?: boolean;
   cash_price_offered?: number;
 }) {
-  const response = await fetch(`http://localhost:3001/api/urgent/provider/${token}/respond`, {
+  const response = await fetch(`${API_URL}/api/urgent/provider/${token}/respond`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),

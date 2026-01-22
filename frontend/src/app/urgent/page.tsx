@@ -15,8 +15,10 @@ import {
   Building2,
 } from 'lucide-react';
 
+const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+
 async function getStats() {
-  const response = await fetch('http://localhost:3001/api/urgent/stats');
+  const response = await fetch(`${API_URL}/api/urgent/stats`);
   if (!response.ok) throw new Error('Failed to fetch stats');
   return response.json();
 }
