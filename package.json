@@ -1,0 +1,19 @@
+{
+  "name": "healthcare-marketplace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Healthcare marketplace MVP for finding available doctors",
+  "scripts": {
+    "backend:dev": "cd backend && npm run dev",
+    "backend:build": "cd backend && npm run build",
+    "frontend:dev": "cd frontend && npm run dev",
+    "frontend:build": "cd frontend && npm run build",
+    "scraper:npi": "cd scrapers && python npi_scraper.py",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "db:migrate": "cd backend && npm run migrate",
+    "db:seed": "cd backend && npm run seed"
+  },
+  "keywords": ["healthcare", "doctors", "marketplace", "appointments"],
+  "license": "MIT"
+}
