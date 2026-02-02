@@ -1,16 +1,29 @@
 #!/usr/bin/env python3
 """
-Taxonomy Code Mapping
+International Taxonomy Code Mapping
 
-Comprehensive mapping of NPI taxonomy codes to readable specialty names.
-This file can be used to update the database taxonomy_codes table.
+Comprehensive mapping of healthcare provider specialty codes across countries:
+- US: NPI Taxonomy codes
+- UK: GMC specialty codes
+- DE: German Facharzt specialties
+- FR: French medical specialties (RPPS)
+- AU: AHPRA specialty codes
+- CA: Canadian specialty codes
+
+This module provides:
+- Country-specific specialty code mappings
+- Cross-country specialty normalization
+- Search term to specialty mapping
 
 Sources:
 - https://www.cms.gov/medicare/health-care-providers/taxonomy
 - https://taxonomy.nucc.org/
+- https://www.gmc-uk.org/
+- https://www.bundesaerztekammer.de/
+- https://annuaire.sante.fr/
 """
 
-from typing import Dict, List, Tuple
+from typing import Dict, List, Tuple, Optional
 
 # Full taxonomy code mapping
 # Format: (code, specialty_name, category, description)
@@ -216,6 +229,476 @@ TAXONOMY_CODES: List[Tuple[str, str, str, str]] = [
     ("2083T0002X", "Medical Toxicology", "Specialist", "Medical Toxicology"),
     ("2083X0100X", "Occupational Environmental Medicine", "Specialist", "Occupational Medicine"),
 ]
+
+# =============================================================================
+# UK GMC Specialty Codes
+# Source: General Medical Council specialty register
+# =============================================================================
+GMC_SPECIALTIES: Dict[str, Tuple[str, str]] = {
+    # Format: gmc_code: (specialty_name, category)
+    # Primary Care
+    "GP": ("General Practice", "Primary Care"),
+    "GENPRAC": ("General Practice", "Primary Care"),
+
+    # Medicine
+    "ACM": ("Acute Internal Medicine", "Medicine"),
+    "AM": ("Allergy Medicine", "Specialist"),
+    "AVM": ("Audio Vestibular Medicine", "Specialist"),
+    "CAR": ("Cardiology", "Specialist"),
+    "CTM": ("Clinical Genetics", "Specialist"),
+    "CLP": ("Clinical Pharmacology and Therapeutics", "Specialist"),
+    "DER": ("Dermatology", "Specialist"),
+    "END": ("Endocrinology and Diabetes Mellitus", "Specialist"),
+    "GAS": ("Gastroenterology", "Specialist"),
+    "GUM": ("Genitourinary Medicine", "Specialist"),
+    "GER": ("Geriatric Medicine", "Specialist"),
+    "HAE": ("Haematology", "Specialist"),
+    "IMM": ("Immunology", "Specialist"),
+    "ID": ("Infectious Diseases", "Specialist"),
+    "MO": ("Medical Oncology", "Specialist"),
+    "MOP": ("Medical Ophthalmology", "Specialist"),
+    "NEU": ("Neurology", "Specialist"),
+    "NEP": ("Nephrology", "Specialist"),
+    "NUC": ("Nuclear Medicine", "Specialist"),
+    "OM": ("Occupational Medicine", "Specialist"),
+    "PAL": ("Palliative Medicine", "Specialist"),
+    "PHM": ("Pharmaceutical Medicine", "Specialist"),
+    "RHE": ("Rheumatology", "Specialist"),
+    "RES": ("Respiratory Medicine", "Specialist"),
+    "SPM": ("Sport and Exercise Medicine", "Specialist"),
+    "STD": ("Stroke Medicine", "Specialist"),
+    "TRM": ("Tropical Medicine", "Specialist"),
+
+    # Surgery
+    "CTS": ("Cardiothoracic Surgery", "Surgical"),
+    "GS": ("General Surgery", "Surgical"),
+    "NS": ("Neurosurgery", "Surgical"),
+    "OPH": ("Ophthalmology", "Surgical"),
+    "TOS": ("Oral and Maxillofacial Surgery", "Surgical"),
+    "OTO": ("Otolaryngology", "Surgical"),
+    "PS": ("Paediatric Surgery", "Surgical"),
+    "PLS": ("Plastic Surgery", "Surgical"),
+    "TS": ("Trauma and Orthopaedic Surgery", "Surgical"),
+    "URO": ("Urology", "Surgical"),
+    "VAS": ("Vascular Surgery", "Surgical"),
+
+    # Obstetrics & Gynaecology
+    "OBG": ("Obstetrics and Gynaecology", "Specialist"),
+    "COM": ("Community Sexual and Reproductive Health", "Specialist"),
+
+    # Paediatrics
+    "PAE": ("Paediatrics", "Primary Care"),
+    "NEONATAL": ("Neonatal Medicine", "Specialist"),
+    "PAEC": ("Paediatric Cardiology", "Specialist"),
+
+    # Psychiatry
+    "CAP": ("Child and Adolescent Psychiatry", "Mental Health"),
+    "FP": ("Forensic Psychiatry", "Mental Health"),
+    "GP_PSY": ("General Psychiatry", "Mental Health"),
+    "OAP": ("Old Age Psychiatry", "Mental Health"),
+    "PSY_LD": ("Psychiatry of Learning Disability", "Mental Health"),
+
+    # Anaesthesia
+    "ANA": ("Anaesthesia", "Surgical"),
+    "ICM": ("Intensive Care Medicine", "Surgical"),
+
+    # Radiology
+    "RAD": ("Clinical Radiology", "Diagnostic"),
+    "INR": ("Interventional Radiology", "Diagnostic"),
+
+    # Pathology
+    "CHEM": ("Chemical Pathology", "Diagnostic"),
+    "HIS": ("Histopathology", "Diagnostic"),
+    "MED_MIC": ("Medical Microbiology", "Diagnostic"),
+    "VIR": ("Medical Virology", "Diagnostic"),
+
+    # Emergency & Public Health
+    "EM": ("Emergency Medicine", "Emergency"),
+    "PHE": ("Public Health Medicine", "Specialist"),
+}
+
+# =============================================================================
+# German Facharzt (Specialist) Specialties
+# Source: Bundesärztekammer (German Medical Association)
+# =============================================================================
+GERMAN_FACHARZT: Dict[str, Tuple[str, str]] = {
+    # Format: german_code: (specialty_name_german, category)
+    # Internal Medicine
+    "FA_AIM": ("Allgemeinmedizin", "Primary Care"),
+    "FA_IM": ("Innere Medizin", "Primary Care"),
+    "FA_IM_ANGIO": ("Innere Medizin und Angiologie", "Specialist"),
+    "FA_IM_ENDO": ("Innere Medizin und Endokrinologie", "Specialist"),
+    "FA_IM_GASTRO": ("Innere Medizin und Gastroenterologie", "Specialist"),
+    "FA_IM_HAEM": ("Innere Medizin und Hämatologie", "Specialist"),
+    "FA_IM_KARD": ("Innere Medizin und Kardiologie", "Specialist"),
+    "FA_IM_NEPH": ("Innere Medizin und Nephrologie", "Specialist"),
+    "FA_IM_ONKO": ("Innere Medizin und Onkologie", "Specialist"),
+    "FA_IM_PNEU": ("Innere Medizin und Pneumologie", "Specialist"),
+    "FA_IM_RHEU": ("Innere Medizin und Rheumatologie", "Specialist"),
+    "FA_IM_INF": ("Innere Medizin und Infektiologie", "Specialist"),
+    "FA_IM_GER": ("Innere Medizin und Geriatrie", "Specialist"),
+
+    # Surgery
+    "FA_ACHIR": ("Allgemeinchirurgie", "Surgical"),
+    "FA_GCHIR": ("Gefäßchirurgie", "Surgical"),
+    "FA_HCHIR": ("Herzchirurgie", "Surgical"),
+    "FA_KCHIR": ("Kinderchirurgie", "Surgical"),
+    "FA_OCHIR": ("Orthopädie und Unfallchirurgie", "Surgical"),
+    "FA_PLCHIR": ("Plastische Chirurgie", "Surgical"),
+    "FA_TCHIR": ("Thoraxchirurgie", "Surgical"),
+    "FA_VCHIR": ("Viszeralchirurgie", "Surgical"),
+    "FA_NCHIR": ("Neurochirurgie", "Surgical"),
+
+    # Other Specialties
+    "FA_ANA": ("Anästhesiologie", "Surgical"),
+    "FA_ARBE": ("Arbeitsmedizin", "Specialist"),
+    "FA_AUGE": ("Augenheilkunde", "Specialist"),
+    "FA_DERM": ("Dermatologie", "Specialist"),
+    "FA_FRAU": ("Frauenheilkunde", "Specialist"),
+    "FA_HNO": ("Hals-Nasen-Ohren-Heilkunde", "Specialist"),
+    "FA_HAUT": ("Haut- und Geschlechtskrankheiten", "Specialist"),
+    "FA_HYG": ("Hygiene und Umweltmedizin", "Specialist"),
+    "FA_KIJU": ("Kinder- und Jugendmedizin", "Primary Care"),
+    "FA_KIJUP": ("Kinder- und Jugendpsychiatrie", "Mental Health"),
+    "FA_LABOR": ("Laboratoriumsmedizin", "Diagnostic"),
+    "FA_MIKRO": ("Mikrobiologie", "Diagnostic"),
+    "FA_MKG": ("Mund-Kiefer-Gesichtschirurgie", "Surgical"),
+    "FA_NEURO": ("Neurologie", "Specialist"),
+    "FA_NUKL": ("Nuklearmedizin", "Diagnostic"),
+    "FA_PATHO": ("Pathologie", "Diagnostic"),
+    "FA_PHARMA": ("Pharmakologie", "Specialist"),
+    "FA_PHYS": ("Physikalische und Rehabilitative Medizin", "Specialist"),
+    "FA_PSYCH": ("Psychiatrie und Psychotherapie", "Mental Health"),
+    "FA_PSYCHO": ("Psychosomatik", "Mental Health"),
+    "FA_RAD": ("Radiologie", "Diagnostic"),
+    "FA_RMED": ("Rechtsmedizin", "Diagnostic"),
+    "FA_STRAH": ("Strahlentherapie", "Diagnostic"),
+    "FA_TRANS": ("Transfusionsmedizin", "Diagnostic"),
+    "FA_URO": ("Urologie", "Specialist"),
+}
+
+# =============================================================================
+# French Medical Specialties (RPPS)
+# Source: Répertoire Partagé des Professionnels de Santé
+# =============================================================================
+FRENCH_SPECIALTIES: Dict[str, Tuple[str, str]] = {
+    # Format: french_code: (specialty_name_french, category)
+    # Medicine
+    "SM01": ("Médecine générale", "Primary Care"),
+    "SM02": ("Anesthésie-réanimation", "Surgical"),
+    "SM03": ("Cardiologie et maladies vasculaires", "Specialist"),
+    "SM04": ("Chirurgie générale", "Surgical"),
+    "SM05": ("Chirurgie infantile", "Surgical"),
+    "SM06": ("Chirurgie maxillo-faciale", "Surgical"),
+    "SM07": ("Chirurgie orthopédique et traumatologique", "Surgical"),
+    "SM08": ("Chirurgie plastique", "Surgical"),
+    "SM09": ("Chirurgie thoracique et cardiovasculaire", "Surgical"),
+    "SM10": ("Chirurgie urologique", "Surgical"),
+    "SM11": ("Chirurgie vasculaire", "Surgical"),
+    "SM12": ("Chirurgie viscérale et digestive", "Surgical"),
+    "SM13": ("Dermatologie et vénéréologie", "Specialist"),
+    "SM14": ("Endocrinologie et métabolismes", "Specialist"),
+    "SM15": ("Gastro-entérologie et hépatologie", "Specialist"),
+    "SM16": ("Génétique médicale", "Specialist"),
+    "SM17": ("Gériatrie", "Specialist"),
+    "SM18": ("Gynécologie médicale", "Specialist"),
+    "SM19": ("Gynécologie-obstétrique", "Specialist"),
+    "SM20": ("Hématologie", "Specialist"),
+    "SM21": ("Médecine du travail", "Specialist"),
+    "SM22": ("Médecine interne", "Primary Care"),
+    "SM23": ("Médecine légale et expertises médicales", "Diagnostic"),
+    "SM24": ("Médecine nucléaire", "Diagnostic"),
+    "SM25": ("Médecine physique et de réadaptation", "Specialist"),
+    "SM26": ("Néphrologie", "Specialist"),
+    "SM27": ("Neurochirurgie", "Surgical"),
+    "SM28": ("Neurologie", "Specialist"),
+    "SM29": ("Oncologie", "Specialist"),
+    "SM30": ("Ophtalmologie", "Specialist"),
+    "SM31": ("ORL et chirurgie cervico-faciale", "Specialist"),
+    "SM32": ("Pédiatrie", "Primary Care"),
+    "SM33": ("Pneumologie", "Specialist"),
+    "SM34": ("Psychiatrie", "Mental Health"),
+    "SM35": ("Radiologie et imagerie médicale", "Diagnostic"),
+    "SM36": ("Réanimation médicale", "Specialist"),
+    "SM37": ("Rhumatologie", "Specialist"),
+    "SM38": ("Santé publique et médecine sociale", "Specialist"),
+    "SM39": ("Anatomie et cytologie pathologiques", "Diagnostic"),
+    "SM40": ("Biologie médicale", "Diagnostic"),
+    "SM41": ("Médecine d'urgence", "Emergency"),
+    "SM42": ("Allergologie", "Specialist"),
+    "SM43": ("Maladies infectieuses et tropicales", "Specialist"),
+    "SM44": ("Médecine intensive-réanimation", "Specialist"),
+    "SM45": ("Médecine cardiovasculaire", "Specialist"),
+    "SM46": ("Médecine vasculaire", "Specialist"),
+
+    # Psychiatry subspecialties
+    "SM47": ("Psychiatrie de l'enfant et de l'adolescent", "Mental Health"),
+
+    # Other
+    "SM48": ("Médecine du sport", "Specialist"),
+    "SM49": ("Nutrition", "Specialist"),
+    "SM50": ("Douleur", "Specialist"),
+}
+
+# =============================================================================
+# Australian AHPRA Specialty Codes
+# =============================================================================
+AHPRA_SPECIALTIES: Dict[str, Tuple[str, str]] = {
+    "AHPRA_GP": ("General Practice", "Primary Care"),
+    "AHPRA_ANA": ("Anaesthesia", "Surgical"),
+    "AHPRA_DERM": ("Dermatology", "Specialist"),
+    "AHPRA_EM": ("Emergency Medicine", "Emergency"),
+    "AHPRA_IM": ("Internal Medicine", "Primary Care"),
+    "AHPRA_OBG": ("Obstetrics and Gynaecology", "Specialist"),
+    "AHPRA_OPH": ("Ophthalmology", "Specialist"),
+    "AHPRA_PAED": ("Paediatrics", "Primary Care"),
+    "AHPRA_PATH": ("Pathology", "Diagnostic"),
+    "AHPRA_PSY": ("Psychiatry", "Mental Health"),
+    "AHPRA_RAD": ("Radiology", "Diagnostic"),
+    "AHPRA_SURG": ("Surgery", "Surgical"),
+}
+
+# =============================================================================
+# Canadian Specialty Codes (Royal College)
+# =============================================================================
+CANADIAN_SPECIALTIES: Dict[str, Tuple[str, str]] = {
+    "RC_FM": ("Family Medicine", "Primary Care"),
+    "RC_ANA": ("Anesthesiology", "Surgical"),
+    "RC_CARD": ("Cardiology", "Specialist"),
+    "RC_DERM": ("Dermatology", "Specialist"),
+    "RC_EM": ("Emergency Medicine", "Emergency"),
+    "RC_END": ("Endocrinology", "Specialist"),
+    "RC_GAST": ("Gastroenterology", "Specialist"),
+    "RC_GS": ("General Surgery", "Surgical"),
+    "RC_GER": ("Geriatric Medicine", "Specialist"),
+    "RC_HAEM": ("Hematology", "Specialist"),
+    "RC_ID": ("Infectious Diseases", "Specialist"),
+    "RC_IM": ("Internal Medicine", "Primary Care"),
+    "RC_NEPH": ("Nephrology", "Specialist"),
+    "RC_NEURO": ("Neurology", "Specialist"),
+    "RC_NS": ("Neurosurgery", "Surgical"),
+    "RC_OBG": ("Obstetrics and Gynecology", "Specialist"),
+    "RC_ONCO": ("Medical Oncology", "Specialist"),
+    "RC_OPH": ("Ophthalmology", "Specialist"),
+    "RC_ORTHO": ("Orthopedic Surgery", "Surgical"),
+    "RC_OTO": ("Otolaryngology", "Specialist"),
+    "RC_PAED": ("Pediatrics", "Primary Care"),
+    "RC_PATH": ("Pathology", "Diagnostic"),
+    "RC_PHYS": ("Physical Medicine", "Specialist"),
+    "RC_PLAST": ("Plastic Surgery", "Surgical"),
+    "RC_PSY": ("Psychiatry", "Mental Health"),
+    "RC_PULM": ("Respirology", "Specialist"),
+    "RC_RAD": ("Radiology", "Diagnostic"),
+    "RC_RHEU": ("Rheumatology", "Specialist"),
+    "RC_URO": ("Urology", "Specialist"),
+}
+
+# =============================================================================
+# Cross-Country Specialty Normalization
+# Maps international specialty names to US NPI taxonomy standard
+# =============================================================================
+SPECIALTY_NORMALIZATION: Dict[str, str] = {
+    # UK to US
+    "General Practice": "Family Medicine",
+    "Acute Internal Medicine": "Internal Medicine",
+    "Respiratory Medicine": "Pulmonology",
+    "Trauma and Orthopaedic Surgery": "Orthopedic Surgery",
+    "Clinical Radiology": "Diagnostic Radiology",
+    "Histopathology": "Anatomic Pathology",
+    "Paediatrics": "Pediatrics",
+    "Paediatric Surgery": "Pediatric Surgery",
+    "Obstetrics and Gynaecology": "Obstetrics & Gynecology",
+    "Genitourinary Medicine": "Urology",
+    "Old Age Psychiatry": "Psychiatry",
+    "Psychiatry of Learning Disability": "Psychiatry",
+
+    # German to US
+    "Allgemeinmedizin": "Family Medicine",
+    "Innere Medizin": "Internal Medicine",
+    "Innere Medizin und Kardiologie": "Cardiology",
+    "Innere Medizin und Gastroenterologie": "Gastroenterology",
+    "Innere Medizin und Endokrinologie": "Endocrinology",
+    "Innere Medizin und Pneumologie": "Pulmonology",
+    "Innere Medizin und Nephrologie": "Nephrology",
+    "Innere Medizin und Rheumatologie": "Rheumatology",
+    "Innere Medizin und Hämatologie": "Hematology-Oncology",
+    "Innere Medizin und Onkologie": "Medical Oncology",
+    "Innere Medizin und Infektiologie": "Infectious Disease",
+    "Innere Medizin und Geriatrie": "Geriatric Medicine",
+    "Augenheilkunde": "Ophthalmology",
+    "Dermatologie": "Dermatology",
+    "Hals-Nasen-Ohren-Heilkunde": "Otolaryngology",
+    "Frauenheilkunde": "Obstetrics & Gynecology",
+    "Kinder- und Jugendmedizin": "Pediatrics",
+    "Kinder- und Jugendpsychiatrie": "Child & Adolescent Psychiatry",
+    "Neurologie": "Neurology",
+    "Orthopädie und Unfallchirurgie": "Orthopedic Surgery",
+    "Psychiatrie und Psychotherapie": "Psychiatry",
+    "Urologie": "Urology",
+    "Anästhesiologie": "Anesthesiology",
+    "Radiologie": "Diagnostic Radiology",
+    "Pathologie": "Anatomic Pathology",
+    "Neurochirurgie": "Neurosurgery",
+    "Herzchirurgie": "Cardiothoracic Surgery",
+    "Gefäßchirurgie": "Vascular Surgery",
+    "Allgemeinchirurgie": "General Surgery",
+    "Plastische Chirurgie": "Plastic Surgery",
+
+    # French to US
+    "Médecine générale": "Family Medicine",
+    "Médecine interne": "Internal Medicine",
+    "Cardiologie et maladies vasculaires": "Cardiology",
+    "Gastro-entérologie et hépatologie": "Gastroenterology",
+    "Endocrinologie et métabolismes": "Endocrinology",
+    "Pneumologie": "Pulmonology",
+    "Néphrologie": "Nephrology",
+    "Rhumatologie": "Rheumatology",
+    "Hématologie": "Hematology-Oncology",
+    "Oncologie": "Medical Oncology",
+    "Maladies infectieuses et tropicales": "Infectious Disease",
+    "Gériatrie": "Geriatric Medicine",
+    "Ophtalmologie": "Ophthalmology",
+    "Dermatologie et vénéréologie": "Dermatology",
+    "ORL et chirurgie cervico-faciale": "Otolaryngology",
+    "Gynécologie-obstétrique": "Obstetrics & Gynecology",
+    "Pédiatrie": "Pediatrics",
+    "Neurologie": "Neurology",
+    "Psychiatrie": "Psychiatry",
+    "Psychiatrie de l'enfant et de l'adolescent": "Child & Adolescent Psychiatry",
+    "Chirurgie orthopédique et traumatologique": "Orthopedic Surgery",
+    "Chirurgie générale": "General Surgery",
+    "Chirurgie plastique": "Plastic Surgery",
+    "Chirurgie urologique": "Urology",
+    "Neurochirurgie": "Neurosurgery",
+    "Anesthésie-réanimation": "Anesthesiology",
+    "Radiologie et imagerie médicale": "Diagnostic Radiology",
+    "Anatomie et cytologie pathologiques": "Anatomic Pathology",
+    "Médecine d'urgence": "Emergency Medicine",
+
+    # Canadian (mostly same as US, but some differences)
+    "Respirology": "Pulmonology",
+
+    # Common variations
+    "GP": "Family Medicine",
+    "Paeds": "Pediatrics",
+    "O&G": "Obstetrics & Gynecology",
+    "ENT": "Otolaryngology",
+    "Ortho": "Orthopedic Surgery",
+    "Psych": "Psychiatry",
+}
+
+
+def normalize_specialty(raw_specialty: str, source_country: str, target: str = 'NPI') -> str:
+    """
+    Normalize a specialty name from any country to a target standard.
+
+    Args:
+        raw_specialty: The raw specialty name from the source country
+        source_country: ISO 2-letter country code (US, GB, DE, FR, AU, CA)
+        target: Target standard ('NPI' for US taxonomy, or country code)
+
+    Returns:
+        Normalized specialty name
+
+    Example:
+        >>> normalize_specialty("Allgemeinmedizin", "DE", "NPI")
+        "Family Medicine"
+        >>> normalize_specialty("Médecine générale", "FR", "NPI")
+        "Family Medicine"
+    """
+    # Clean up input
+    specialty = raw_specialty.strip()
+
+    # If target is same as source, return as-is (minor cleanup)
+    if source_country == target:
+        return specialty
+
+    # Try direct normalization lookup
+    if specialty in SPECIALTY_NORMALIZATION:
+        return SPECIALTY_NORMALIZATION[specialty]
+
+    # Try case-insensitive lookup
+    specialty_lower = specialty.lower()
+    for key, value in SPECIALTY_NORMALIZATION.items():
+        if key.lower() == specialty_lower:
+            return value
+
+    # Try to find in country-specific mappings
+    country_maps = {
+        'GB': GMC_SPECIALTIES,
+        'DE': GERMAN_FACHARZT,
+        'FR': FRENCH_SPECIALTIES,
+        'AU': AHPRA_SPECIALTIES,
+        'CA': CANADIAN_SPECIALTIES,
+    }
+
+    if source_country in country_maps:
+        for code, (name, category) in country_maps[source_country].items():
+            if name.lower() == specialty_lower or code.lower() == specialty_lower:
+                # Found the specialty, now normalize it
+                if name in SPECIALTY_NORMALIZATION:
+                    return SPECIALTY_NORMALIZATION[name]
+                return name
+
+    # If no mapping found, return original (cleaned)
+    return specialty
+
+
+def get_specialty_codes_for_country(country_code: str) -> Dict[str, Tuple[str, str]]:
+    """
+    Get the specialty code mapping for a specific country.
+
+    Args:
+        country_code: ISO 2-letter country code
+
+    Returns:
+        Dictionary of specialty codes to (name, category) tuples
+    """
+    country_maps = {
+        'US': {code: (name, cat) for code, name, cat, _ in TAXONOMY_CODES},
+        'GB': GMC_SPECIALTIES,
+        'DE': GERMAN_FACHARZT,
+        'FR': FRENCH_SPECIALTIES,
+        'AU': AHPRA_SPECIALTIES,
+        'CA': CANADIAN_SPECIALTIES,
+    }
+
+    return country_maps.get(country_code, {})
+
+
+def get_all_specialties_for_category(category: str, country_code: Optional[str] = None) -> List[str]:
+    """
+    Get all specialty names for a category, optionally filtered by country.
+
+    Args:
+        category: Category name (e.g., 'Primary Care', 'Specialist', 'Mental Health')
+        country_code: Optional ISO 2-letter country code to filter
+
+    Returns:
+        List of specialty names matching the category
+    """
+    results = []
+
+    if country_code is None or country_code == 'US':
+        results.extend([name for _, name, cat, _ in TAXONOMY_CODES if cat == category])
+
+    if country_code is None or country_code == 'GB':
+        results.extend([name for _, (name, cat) in GMC_SPECIALTIES.items() if cat == category])
+
+    if country_code is None or country_code == 'DE':
+        results.extend([name for _, (name, cat) in GERMAN_FACHARZT.items() if cat == category])
+
+    if country_code is None or country_code == 'FR':
+        results.extend([name for _, (name, cat) in FRENCH_SPECIALTIES.items() if cat == category])
+
+    if country_code is None or country_code == 'AU':
+        results.extend([name for _, (name, cat) in AHPRA_SPECIALTIES.items() if cat == category])
+
+    if country_code is None or country_code == 'CA':
+        results.extend([name for _, (name, cat) in CANADIAN_SPECIALTIES.items() if cat == category])
+
+    return list(set(results))
+
 
 # Search term mappings for common queries
 SEARCH_TERMS: Dict[str, List[str]] = {

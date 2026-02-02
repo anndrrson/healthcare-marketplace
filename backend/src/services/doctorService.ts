@@ -19,15 +19,36 @@ import {
 import { NotFoundError, ValidationError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
 import { countryService } from './countryService.js';
+import { cacheService, CACHE_TTL } from './cacheService.js';
 
 export class DoctorService {
   /**
    * Search for doctors based on specialty, location, and other criteria
    * Supports international searches with country_code and distance_unit
+   * Uses caching with 5-minute TTL to reduce database load
    */
   async searchDoctors(
     params: DoctorSearch
   ): Promise<PaginatedResponse<DoctorSearchResult>> {
+    // Build cache key
+    const countryCode = params.country_code || 'US';
+    const postalCode = params.postal_code || params.zip;
+    const cacheKey = cacheService.buildSearchKey({
+      country: countryCode,
+      specialty: params.specialty,
+      postal: postalCode,
+      radius: params.radius,
+      page: params.page,
+      limit: params.limit,
+    });
+
+    // Try cache first
+    const cached = await cacheService.get<PaginatedResponse<DoctorSearchResult>>(cacheKey);
+    if (cached) {
+      logger.debug({ cacheKey }, 'Doctor search cache hit');
+      return cached;
+    }
+
     let latitude = params.latitude;
     let longitude = params.longitude;
     const countryCode = params.country_code || 'US';
@@ -283,13 +304,20 @@ export class DoctorService {
 
     const total = parseInt(result.rows[0]?.total_count || '0', 10);
 
-    return {
+    const response: PaginatedResponse<DoctorSearchResult> = {
       results: doctors,
       total,
       page: params.page,
       pages: Math.ceil(total / params.limit),
       limit: params.limit,
     };
+
+    // Cache the results (5-minute TTL)
+    cacheService.set(cacheKey, response, CACHE_TTL.DOCTOR_SEARCH).catch((err) => {
+      logger.warn({ err, cacheKey }, 'Failed to cache search results');
+    });
+
+    return response;
   }
 
   /**

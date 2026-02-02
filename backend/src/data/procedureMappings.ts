@@ -5,6 +5,9 @@
  * Used by the urgent request auto-matching system to find
  * appropriate doctors from our database when a patient searches
  * for a specific procedure.
+ *
+ * Implements lazy initialization singleton pattern for efficient
+ * lookup of procedure mappings.
  */
 
 export interface ProcedureMapping {
@@ -12,6 +15,11 @@ export interface ProcedureMapping {
   specialties: string[];
   keywords: string[];  // Alternative search terms
 }
+
+// Singleton state for lazy initialization
+let procedureMappingsInitialized = false;
+let procedureIndex: Map<string, string[]> | null = null;
+let keywordIndex: Map<string, string> | null = null;
 
 /**
  * Core procedure to specialty mappings
@@ -165,26 +173,58 @@ export const procedureKeywords: Record<string, string> = {
 };
 
 /**
+ * Initialize the procedure indexes for O(1) lookup
+ * Uses lazy initialization - only builds indexes on first access
+ */
+function initializeIndexes(): void {
+  if (procedureMappingsInitialized) {
+    return;
+  }
+
+  procedureIndex = new Map();
+  keywordIndex = new Map();
+
+  // Build procedure index
+  for (const [procedure, specialties] of Object.entries(procedureMappings)) {
+    procedureIndex.set(procedure, specialties);
+  }
+
+  // Build keyword index
+  for (const [keyword, procedure] of Object.entries(procedureKeywords)) {
+    keywordIndex.set(keyword, procedure);
+  }
+
+  procedureMappingsInitialized = true;
+}
+
+/**
  * Get specialties that can perform a given procedure
+ * Uses cached indexes for O(1) lookup in common cases
  * @param procedure The procedure name to look up
  * @returns Array of specialty names, or empty array if not found
  */
 export function getSpecialtiesForProcedure(procedure: string): string[] {
+  initializeIndexes();
+
   const normalizedProcedure = procedure.toLowerCase().trim();
 
-  // Direct match
-  if (procedureMappings[normalizedProcedure]) {
-    return procedureMappings[normalizedProcedure];
+  // Direct match using index (O(1))
+  const directMatch = procedureIndex!.get(normalizedProcedure);
+  if (directMatch) {
+    return directMatch;
   }
 
-  // Check keyword aliases
-  const aliasedProcedure = procedureKeywords[normalizedProcedure];
-  if (aliasedProcedure && procedureMappings[aliasedProcedure]) {
-    return procedureMappings[aliasedProcedure];
+  // Check keyword aliases using index (O(1))
+  const aliasedProcedure = keywordIndex!.get(normalizedProcedure);
+  if (aliasedProcedure) {
+    const aliasedMatch = procedureIndex!.get(aliasedProcedure);
+    if (aliasedMatch) {
+      return aliasedMatch;
+    }
   }
 
   // Partial match - find procedures containing the search term
-  for (const [proc, specialties] of Object.entries(procedureMappings)) {
+  for (const [proc, specialties] of procedureIndex!) {
     if (proc.includes(normalizedProcedure) || normalizedProcedure.includes(proc)) {
       return specialties;
     }
@@ -196,25 +236,47 @@ export function getSpecialtiesForProcedure(procedure: string): string[] {
 
 /**
  * Get all available procedure names
+ * Uses cached index
  */
 export function getAllProcedures(): string[] {
-  return Object.keys(procedureMappings);
+  initializeIndexes();
+  return Array.from(procedureIndex!.keys());
 }
 
 /**
  * Search procedures by keyword
+ * Uses cached index for faster iteration
  * @param query Search query
  * @returns Array of matching procedure names
  */
 export function searchProcedures(query: string): string[] {
+  initializeIndexes();
+
   const normalizedQuery = query.toLowerCase().trim();
   const matches: string[] = [];
 
-  for (const procedure of Object.keys(procedureMappings)) {
+  for (const procedure of procedureIndex!.keys()) {
     if (procedure.includes(normalizedQuery)) {
       matches.push(procedure);
     }
   }
 
   return matches;
+}
+
+/**
+ * Get the procedure index (for testing/debugging)
+ */
+export function getProcedureCount(): number {
+  initializeIndexes();
+  return procedureIndex!.size;
+}
+
+/**
+ * Reset the indexes (for testing)
+ */
+export function resetIndexes(): void {
+  procedureMappingsInitialized = false;
+  procedureIndex = null;
+  keywordIndex = null;
 }

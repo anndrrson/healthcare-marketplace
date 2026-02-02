@@ -622,58 +622,67 @@ class UrgentRequestService {
       ]
     );
 
-    // Process results - calculate distances and get crowdsource data
-    const doctorsWithDistance = await Promise.all(
-      result.rows.map(async (row) => {
-        const docLat = parseFloat(row.latitude);
-        const docLon = parseFloat(row.longitude);
-        const distanceMiles = haversineDistance(coords.lat, coords.lon, docLat, docLon, 'mi');
+    // Get all doctor IDs for batch stats query (fixes N+1 query problem)
+    const doctorIds = result.rows.map(row => row.id);
 
-        // Get crowdsource report stats for this doctor
-        const reportStats = await crowdsourceService.getDoctorReportStats(row.id);
+    // Fetch crowdsource stats for all doctors in a single batch query
+    const batchStats = await crowdsourceService.getBatchDoctorReportStats(doctorIds);
 
-        // Determine data freshness
-        let dataFreshness: 'fresh' | 'recent' | 'stale' | 'unverified' = 'unverified';
-        if (row.last_availability_report) {
-          const lastReport = new Date(row.last_availability_report);
-          const now = new Date();
-          const daysSinceReport = (now.getTime() - lastReport.getTime()) / (1000 * 60 * 60 * 24);
-          if (daysSinceReport <= 1) dataFreshness = 'fresh';
-          else if (daysSinceReport <= 7) dataFreshness = 'recent';
-          else if (daysSinceReport <= 30) dataFreshness = 'stale';
-        }
+    // Process results - calculate distances and merge crowdsource data
+    const doctorsWithDistance = result.rows.map((row) => {
+      const docLat = parseFloat(row.latitude);
+      const docLon = parseFloat(row.longitude);
+      const distanceMiles = haversineDistance(coords.lat, coords.lon, docLat, docLon, 'mi');
 
-        // Determine if likely available within timeframe
-        const avgWaitDays = reportStats.avgWaitDays;
-        const likelyAvailable = avgWaitDays !== null && avgWaitDays <= needed_within_days;
+      // Get pre-fetched crowdsource stats (from batch query)
+      const reportStats = batchStats.get(row.id) || {
+        avgWaitDays: null,
+        reportCount: 0,
+        lastReportDate: null,
+        availabilityTrend: 'unknown' as const,
+      };
 
-        return {
-          id: row.id,
-          name: `Dr. ${row.first_name} ${row.last_name}`,
-          specialty: row.specialty_primary,
-          practice_name: row.practice_name,
-          phone: formatPhoneNumber(row.phone, country_code),
-          distance_miles: Math.round(distanceMiles * 10) / 10,
-          address: {
-            line1: row.address_line1,
-            city: row.city,
-            region: row.region,
-            state: row.state,
-            postal_code: row.postal_code,
-            country_code: row.country_code,
-          },
-          // Crowdsource data
-          avg_wait_days: avgWaitDays,
-          report_count: reportStats.reportCount,
-          data_freshness: dataFreshness,
-          availability_confidence: parseFloat(row.availability_confidence),
-          availability_trend: reportStats.availabilityTrend,
-          // Recommendation
-          likely_available: likelyAvailable,
-          accepts_new_patients: row.accepts_new_patients,
-        };
-      })
-    );
+      // Determine data freshness
+      let dataFreshness: 'fresh' | 'recent' | 'stale' | 'unverified' = 'unverified';
+      if (row.last_availability_report) {
+        const lastReport = new Date(row.last_availability_report);
+        const now = new Date();
+        const daysSinceReport = (now.getTime() - lastReport.getTime()) / (1000 * 60 * 60 * 24);
+        if (daysSinceReport <= 1) dataFreshness = 'fresh';
+        else if (daysSinceReport <= 7) dataFreshness = 'recent';
+        else if (daysSinceReport <= 30) dataFreshness = 'stale';
+      }
+
+      // Determine if likely available within timeframe
+      const avgWaitDays = reportStats.avgWaitDays;
+      const likelyAvailable = avgWaitDays !== null && avgWaitDays <= needed_within_days;
+
+      return {
+        id: row.id,
+        name: `Dr. ${row.first_name} ${row.last_name}`,
+        specialty: row.specialty_primary,
+        practice_name: row.practice_name,
+        phone: formatPhoneNumber(row.phone, country_code),
+        distance_miles: Math.round(distanceMiles * 10) / 10,
+        address: {
+          line1: row.address_line1,
+          city: row.city,
+          region: row.region,
+          state: row.state,
+          postal_code: row.postal_code,
+          country_code: row.country_code,
+        },
+        // Crowdsource data
+        avg_wait_days: avgWaitDays,
+        report_count: reportStats.reportCount,
+        data_freshness: dataFreshness,
+        availability_confidence: parseFloat(row.availability_confidence),
+        availability_trend: reportStats.availabilityTrend,
+        // Recommendation
+        likely_available: likelyAvailable,
+        accepts_new_patients: row.accepts_new_patients,
+      };
+    });
 
     // Filter by actual radius and rank
     const doctorsInRadius = doctorsWithDistance

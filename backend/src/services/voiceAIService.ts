@@ -10,16 +10,10 @@
  * - Automatically call doctor offices to check availability
  * - Book appointments on behalf of patients
  * - Handle follow-up calls for confirmations
- *
- * NOTE: This is a structural implementation. To fully enable voice AI,
- * you need to:
- * 1. Sign up for Bland AI or Vapi
- * 2. Add API credentials to environment variables
- * 3. Configure call scripts/prompts
- * 4. Set up webhook endpoints for call results
  */
 
 import { logger } from '../utils/logger.js';
+import { getAvailabilityCheckScript, getBookingScript } from '../data/voiceScripts.js';
 
 // Types
 export interface VoiceAIConfig {
@@ -58,6 +52,11 @@ export interface BookingAttemptResult {
   error?: string;
 }
 
+export interface CallStatusResponse {
+  status: 'pending' | 'in_progress' | 'completed' | 'failed';
+  result?: AvailabilityCheckResult | BookingAttemptResult;
+}
+
 // Abstract interface for voice AI providers
 export interface IVoiceAIProvider {
   checkAvailability(doctor: Doctor): Promise<AvailabilityCheckResult>;
@@ -70,47 +69,81 @@ export interface IVoiceAIProvider {
       reason: string;
     }
   ): Promise<BookingAttemptResult>;
-  getCallStatus(callId: string): Promise<{
-    status: 'pending' | 'in_progress' | 'completed' | 'failed';
-    result?: AvailabilityCheckResult | BookingAttemptResult;
-  }>;
+  getCallStatus(callId: string): Promise<CallStatusResponse>;
 }
 
-// Bland AI Implementation (placeholder)
+// Bland AI Implementation
 class BlandAIProvider implements IVoiceAIProvider {
-  // Config stored for future API integration
-  private config: { apiKey: string; webhookUrl?: string };
+  private apiKey: string;
+  private webhookUrl?: string;
+  private baseUrl = 'https://api.bland.ai/v1';
 
   constructor(apiKey: string, webhookUrl?: string) {
-    this.config = { apiKey, webhookUrl };
+    this.apiKey = apiKey;
+    this.webhookUrl = webhookUrl;
   }
 
   async checkAvailability(doctor: Doctor): Promise<AvailabilityCheckResult> {
-    logger.info({ doctorId: doctor.id, provider: 'bland', hasConfig: !!this.config }, 'Starting Bland AI availability check');
+    logger.info({ doctorId: doctor.id, provider: 'bland' }, 'Starting Bland AI availability check');
 
-    // TODO: Implement actual Bland AI API call
-    // const response = await fetch('https://api.bland.ai/v1/calls', {
-    //   method: 'POST',
-    //   headers: {
-    //     'Authorization': `Bearer ${this.apiKey}`,
-    //     'Content-Type': 'application/json',
-    //   },
-    //   body: JSON.stringify({
-    //     phone_number: doctor.phone,
-    //     task: script,
-    //     voice: 'maya',
-    //     webhook: this.webhookUrl,
-    //     metadata: { doctorId: doctor.id, type: 'availability_check' },
-    //   }),
-    // });
+    try {
+      const script = getAvailabilityCheckScript(doctor);
 
-    // Placeholder response
-    return {
-      success: false,
-      callId: 'placeholder',
-      doctorId: doctor.id,
-      error: 'Voice AI not configured. Please add BLAND_AI_API_KEY to environment.',
-    };
+      const response = await fetch(`${this.baseUrl}/calls`, {
+        method: 'POST',
+        headers: {
+          'Authorization': this.apiKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          phone_number: doctor.phone,
+          task: script.task,
+          first_sentence: script.firstSentence,
+          voice: 'maya',
+          max_duration: 180, // 3 minutes max
+          wait_for_greeting: true,
+          record: true,
+          webhook: this.webhookUrl,
+          metadata: {
+            doctorId: doctor.id,
+            type: 'availability_check',
+            doctorName: doctor.name,
+            specialty: doctor.specialty,
+          },
+          analysis_preset: 'healthcare_availability',
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.text();
+        logger.error({ error, status: response.status }, 'Bland AI call initiation failed');
+        return {
+          success: false,
+          callId: '',
+          doctorId: doctor.id,
+          error: `API error: ${response.status} - ${error}`,
+        };
+      }
+
+      const data = await response.json();
+
+      logger.info({ callId: data.call_id, doctorId: doctor.id }, 'Bland AI call initiated');
+
+      return {
+        success: true,
+        callId: data.call_id,
+        doctorId: doctor.id,
+        notes: 'Call initiated - awaiting completion',
+      };
+    } catch (error) {
+      logger.error({ error, doctorId: doctor.id }, 'Bland AI availability check error');
+      return {
+        success: false,
+        callId: '',
+        doctorId: doctor.id,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      };
+    }
   }
 
   async attemptBooking(
@@ -122,61 +155,222 @@ class BlandAIProvider implements IVoiceAIProvider {
       reason: string;
     }
   ): Promise<BookingAttemptResult> {
-    logger.info({ doctorId: doctor.id }, 'Starting Bland AI booking attempt');
+    logger.info({ doctorId: doctor.id, patientName: patientInfo.name }, 'Starting Bland AI booking attempt');
 
-    // This will be used when the real API integration is implemented
-    void patientInfo; // Mark as used for future implementation
+    try {
+      const script = getBookingScript(doctor, patientInfo);
 
-    // TODO: Implement actual Bland AI API call
+      const response = await fetch(`${this.baseUrl}/calls`, {
+        method: 'POST',
+        headers: {
+          'Authorization': this.apiKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          phone_number: doctor.phone,
+          task: script.task,
+          first_sentence: script.firstSentence,
+          voice: 'maya',
+          max_duration: 300, // 5 minutes max for booking
+          wait_for_greeting: true,
+          record: true,
+          webhook: this.webhookUrl,
+          metadata: {
+            doctorId: doctor.id,
+            type: 'booking_attempt',
+            patientName: patientInfo.name,
+            patientPhone: patientInfo.phone,
+            reason: patientInfo.reason,
+          },
+          analysis_preset: 'healthcare_booking',
+        }),
+      });
 
-    return {
-      success: false,
-      callId: 'placeholder',
-      bookingId: 'placeholder',
-      confirmed: false,
-      error: 'Voice AI not configured. Please add BLAND_AI_API_KEY to environment.',
-    };
+      if (!response.ok) {
+        const error = await response.text();
+        logger.error({ error, status: response.status }, 'Bland AI booking call failed');
+        return {
+          success: false,
+          callId: '',
+          bookingId: '',
+          confirmed: false,
+          error: `API error: ${response.status} - ${error}`,
+        };
+      }
+
+      const data = await response.json();
+
+      logger.info({ callId: data.call_id, doctorId: doctor.id }, 'Bland AI booking call initiated');
+
+      return {
+        success: true,
+        callId: data.call_id,
+        bookingId: `BK-${data.call_id}`,
+        confirmed: false,
+        notes: 'Booking call initiated - awaiting confirmation',
+      };
+    } catch (error) {
+      logger.error({ error, doctorId: doctor.id }, 'Bland AI booking error');
+      return {
+        success: false,
+        callId: '',
+        bookingId: '',
+        confirmed: false,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      };
+    }
   }
 
-  async getCallStatus(callId: string): Promise<{
-    status: 'pending' | 'in_progress' | 'completed' | 'failed';
-    result?: AvailabilityCheckResult | BookingAttemptResult;
-  }> {
+  async getCallStatus(callId: string): Promise<CallStatusResponse> {
     logger.info({ callId }, 'Checking Bland AI call status');
 
-    // TODO: Implement actual Bland AI status check
-    // const response = await fetch(`https://api.bland.ai/v1/calls/${callId}`, {
-    //   headers: {
-    //     'Authorization': `Bearer ${this.apiKey}`,
-    //   },
-    // });
+    try {
+      const response = await fetch(`${this.baseUrl}/calls/${callId}`, {
+        headers: {
+          'Authorization': this.apiKey,
+        },
+      });
 
-    return {
-      status: 'failed',
-    };
+      if (!response.ok) {
+        return { status: 'failed' };
+      }
+
+      const data = await response.json();
+
+      // Map Bland AI status to our status
+      let status: 'pending' | 'in_progress' | 'completed' | 'failed';
+      switch (data.status) {
+        case 'queued':
+        case 'ringing':
+          status = 'pending';
+          break;
+        case 'in-progress':
+          status = 'in_progress';
+          break;
+        case 'completed':
+          status = 'completed';
+          break;
+        default:
+          status = 'failed';
+      }
+
+      // Parse results if call is completed
+      if (status === 'completed') {
+        const metadata = data.metadata || {};
+        const analysis = data.analysis || {};
+
+        if (metadata.type === 'availability_check') {
+          return {
+            status,
+            result: {
+              success: true,
+              callId,
+              doctorId: metadata.doctorId,
+              nextAvailable: analysis.next_available_date ? new Date(analysis.next_available_date) : undefined,
+              notes: analysis.summary,
+              rawTranscript: data.transcript,
+              callDuration: data.call_length,
+            },
+          };
+        } else if (metadata.type === 'booking_attempt') {
+          return {
+            status,
+            result: {
+              success: true,
+              callId,
+              bookingId: `BK-${callId}`,
+              confirmed: analysis.booking_confirmed === true,
+              appointmentTime: analysis.appointment_time ? new Date(analysis.appointment_time) : undefined,
+              notes: analysis.summary,
+              rawTranscript: data.transcript,
+            },
+          };
+        }
+      }
+
+      return { status };
+    } catch (error) {
+      logger.error({ error, callId }, 'Error checking Bland AI call status');
+      return { status: 'failed' };
+    }
   }
 }
 
-// Vapi Implementation (placeholder)
+// Vapi Implementation
 class VapiProvider implements IVoiceAIProvider {
-  // Config stored for future API integration
-  private config: { apiKey: string; webhookUrl?: string };
+  private apiKey: string;
+  private webhookUrl?: string;
+  private baseUrl = 'https://api.vapi.ai';
 
   constructor(apiKey: string, webhookUrl?: string) {
-    this.config = { apiKey, webhookUrl };
+    this.apiKey = apiKey;
+    this.webhookUrl = webhookUrl;
   }
 
   async checkAvailability(doctor: Doctor): Promise<AvailabilityCheckResult> {
-    logger.info({ doctorId: doctor.id, provider: 'vapi', hasConfig: !!this.config }, 'Starting Vapi availability check');
+    logger.info({ doctorId: doctor.id, provider: 'vapi' }, 'Starting Vapi availability check');
 
-    // TODO: Implement Vapi API call
+    try {
+      const script = getAvailabilityCheckScript(doctor);
 
-    return {
-      success: false,
-      callId: 'placeholder',
-      doctorId: doctor.id,
-      error: 'Voice AI not configured. Please add VAPI_API_KEY to environment.',
-    };
+      const response = await fetch(`${this.baseUrl}/call/phone`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          phoneNumberId: process.env.VAPI_PHONE_NUMBER_ID,
+          customer: {
+            number: doctor.phone,
+          },
+          assistant: {
+            firstMessage: script.firstSentence,
+            model: {
+              provider: 'openai',
+              model: 'gpt-4',
+              systemPrompt: script.task,
+            },
+            voice: {
+              provider: '11labs',
+              voiceId: 'rachel',
+            },
+          },
+          metadata: {
+            doctorId: doctor.id,
+            type: 'availability_check',
+          },
+          serverUrl: this.webhookUrl,
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.text();
+        return {
+          success: false,
+          callId: '',
+          doctorId: doctor.id,
+          error: `API error: ${response.status} - ${error}`,
+        };
+      }
+
+      const data = await response.json();
+
+      return {
+        success: true,
+        callId: data.id,
+        doctorId: doctor.id,
+        notes: 'Call initiated via Vapi',
+      };
+    } catch (error) {
+      logger.error({ error }, 'Vapi availability check error');
+      return {
+        success: false,
+        callId: '',
+        doctorId: doctor.id,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      };
+    }
   }
 
   async attemptBooking(
@@ -190,37 +384,117 @@ class VapiProvider implements IVoiceAIProvider {
   ): Promise<BookingAttemptResult> {
     logger.info({ doctorId: doctor.id }, 'Starting Vapi booking attempt');
 
-    // Mark as used for future implementation
-    void patientInfo;
+    try {
+      const script = getBookingScript(doctor, patientInfo);
 
-    // TODO: Implement Vapi API call
+      const response = await fetch(`${this.baseUrl}/call/phone`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          phoneNumberId: process.env.VAPI_PHONE_NUMBER_ID,
+          customer: {
+            number: doctor.phone,
+          },
+          assistant: {
+            firstMessage: script.firstSentence,
+            model: {
+              provider: 'openai',
+              model: 'gpt-4',
+              systemPrompt: script.task,
+            },
+            voice: {
+              provider: '11labs',
+              voiceId: 'rachel',
+            },
+          },
+          metadata: {
+            doctorId: doctor.id,
+            type: 'booking_attempt',
+            patientInfo,
+          },
+          serverUrl: this.webhookUrl,
+        }),
+      });
 
-    return {
-      success: false,
-      callId: 'placeholder',
-      bookingId: 'placeholder',
-      confirmed: false,
-      error: 'Voice AI not configured. Please add VAPI_API_KEY to environment.',
-    };
+      if (!response.ok) {
+        const error = await response.text();
+        return {
+          success: false,
+          callId: '',
+          bookingId: '',
+          confirmed: false,
+          error: `API error: ${response.status} - ${error}`,
+        };
+      }
+
+      const data = await response.json();
+
+      return {
+        success: true,
+        callId: data.id,
+        bookingId: `VBK-${data.id}`,
+        confirmed: false,
+        notes: 'Booking call initiated via Vapi',
+      };
+    } catch (error) {
+      logger.error({ error }, 'Vapi booking error');
+      return {
+        success: false,
+        callId: '',
+        bookingId: '',
+        confirmed: false,
+        error: error instanceof Error ? error.message : 'Unknown error',
+      };
+    }
   }
 
-  async getCallStatus(callId: string): Promise<{
-    status: 'pending' | 'in_progress' | 'completed' | 'failed';
-    result?: AvailabilityCheckResult | BookingAttemptResult;
-  }> {
+  async getCallStatus(callId: string): Promise<CallStatusResponse> {
     logger.info({ callId }, 'Checking Vapi call status');
 
-    // TODO: Implement Vapi status check
+    try {
+      const response = await fetch(`${this.baseUrl}/call/${callId}`, {
+        headers: {
+          'Authorization': `Bearer ${this.apiKey}`,
+        },
+      });
 
-    return {
-      status: 'failed',
-    };
+      if (!response.ok) {
+        return { status: 'failed' };
+      }
+
+      const data = await response.json();
+
+      let status: 'pending' | 'in_progress' | 'completed' | 'failed';
+      switch (data.status) {
+        case 'queued':
+          status = 'pending';
+          break;
+        case 'ringing':
+        case 'in-progress':
+          status = 'in_progress';
+          break;
+        case 'ended':
+          status = 'completed';
+          break;
+        default:
+          status = 'failed';
+      }
+
+      return { status };
+    } catch (error) {
+      logger.error({ error, callId }, 'Error checking Vapi call status');
+      return { status: 'failed' };
+    }
   }
 }
 
 // Voice AI Service Factory
 export class VoiceAIService {
   private provider: IVoiceAIProvider | null = null;
+  private config: VoiceAIConfig | null = null;
 
   constructor(config?: VoiceAIConfig) {
     if (config) {
@@ -229,6 +503,7 @@ export class VoiceAIService {
   }
 
   initialize(config: VoiceAIConfig) {
+    this.config = config;
     switch (config.provider) {
       case 'bland':
         this.provider = new BlandAIProvider(config.apiKey, config.webhookUrl);
@@ -245,6 +520,10 @@ export class VoiceAIService {
 
   isConfigured(): boolean {
     return this.provider !== null;
+  }
+
+  getConfig(): VoiceAIConfig | null {
+    return this.config;
   }
 
   async checkAvailability(doctor: Doctor): Promise<AvailabilityCheckResult> {
@@ -282,10 +561,7 @@ export class VoiceAIService {
     return this.provider.attemptBooking(doctor, patientInfo);
   }
 
-  async getCallStatus(callId: string): Promise<{
-    status: 'pending' | 'in_progress' | 'completed' | 'failed';
-    result?: AvailabilityCheckResult | BookingAttemptResult;
-  }> {
+  async getCallStatus(callId: string): Promise<CallStatusResponse> {
     if (!this.provider) {
       return { status: 'failed' };
     }
