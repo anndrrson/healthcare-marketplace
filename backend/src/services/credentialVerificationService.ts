@@ -80,7 +80,6 @@ interface NPPESResponse {
 
 class CredentialVerificationService {
   private readonly nppesBaseUrl = 'https://npiregistry.cms.hhs.gov/api/';
-  private readonly gmcBaseUrl = 'https://www.gmc-uk.org/api/';
 
   /**
    * Verify a credential based on the credential system

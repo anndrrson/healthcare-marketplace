@@ -7,6 +7,9 @@ import countriesRoutes from './countries.js';
 import crowdsourceRoutes from './crowdsourceRoutes.js';
 import symptomRoutes from './symptomRoutes.js';
 import urgentRequestRoutes from './urgentRequestRoutes.js';
+import invoiceRoutes from './invoiceRoutes.js';
+import factoringRoutes from './factoringRoutes.js';
+import cronRoutes from './cronRoutes.js';
 import { healthCheck as dbHealthCheck } from '../config/database.js';
 import { redisHealthCheck } from '../config/redis.js';
 
@@ -41,5 +44,8 @@ router.use('/countries', countriesRoutes);
 router.use('/crowdsource', crowdsourceRoutes);
 router.use('/symptoms', symptomRoutes);
 router.use('/urgent', urgentRequestRoutes);
+router.use('/invoices', invoiceRoutes);
+router.use('/factoring', factoringRoutes);
+router.use('/cron', cronRoutes);
 
 export default router;

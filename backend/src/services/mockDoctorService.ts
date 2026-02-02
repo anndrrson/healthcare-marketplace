@@ -41,7 +41,7 @@ export class MockDoctorService {
     // Filter doctors
     let filtered = allDoctors.filter((doc) => {
       // Filter by specialty
-      if (!doc.specialty_primary.toLowerCase().includes(params.specialty.toLowerCase())) {
+      if (params.specialty && !doc.specialty_primary.toLowerCase().includes(params.specialty.toLowerCase())) {
         return false;
       }
 

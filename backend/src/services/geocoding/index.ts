@@ -7,6 +7,16 @@ import { GeocodingResult, GeocodingProvider, isValidPostalCode, DistanceUnit, Bo
 import { GoogleMapsProvider } from './googleMapsProvider.js';
 import { logger } from '../../utils/logger.js';
 
+// Zippopotam API response type
+interface ZippopotamResponse {
+  places?: Array<{
+    latitude: string;
+    longitude: string;
+    'place name': string;
+    state: string;
+  }>;
+}
+
 // Free ZIP code lookup using Zippopotam.us API (no API key required)
 async function freeZipLookup(postalCode: string, countryCode: string): Promise<GeocodingResult | null> {
   try {
@@ -21,7 +31,7 @@ async function freeZipLookup(postalCode: string, countryCode: string): Promise<G
       return null;
     }
 
-    const data = await response.json();
+    const data = await response.json() as ZippopotamResponse;
     if (data && data.places && data.places.length > 0) {
       const place = data.places[0];
       return {
@@ -31,6 +41,7 @@ async function freeZipLookup(postalCode: string, countryCode: string): Promise<G
         region: place.state,
         countryCode: countryCode.toUpperCase(),
         postalCode: normalizedZip,
+        source: 'api' as const,
       };
     }
     return null;

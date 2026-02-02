@@ -72,6 +72,35 @@ export interface IVoiceAIProvider {
   getCallStatus(callId: string): Promise<CallStatusResponse>;
 }
 
+// API Response types
+interface BlandCallResponse {
+  call_id: string;
+  status?: string;
+}
+
+interface BlandCallStatusResponse {
+  status: string;
+  metadata?: {
+    type?: string;
+    doctorId?: string;
+    [key: string]: unknown;
+  };
+  analysis?: {
+    next_available_date?: string;
+    summary?: string;
+    booking_confirmed?: boolean;
+    appointment_time?: string;
+    [key: string]: unknown;
+  };
+  transcript?: string;
+  call_length?: number;
+}
+
+interface VapiCallResponse {
+  id: string;
+  status?: string;
+}
+
 // Bland AI Implementation
 class BlandAIProvider implements IVoiceAIProvider {
   private apiKey: string;
@@ -125,7 +154,7 @@ class BlandAIProvider implements IVoiceAIProvider {
         };
       }
 
-      const data = await response.json();
+      const data = await response.json() as BlandCallResponse;
 
       logger.info({ callId: data.call_id, doctorId: doctor.id }, 'Bland AI call initiated');
 
@@ -198,7 +227,7 @@ class BlandAIProvider implements IVoiceAIProvider {
         };
       }
 
-      const data = await response.json();
+      const data = await response.json() as BlandCallResponse;
 
       logger.info({ callId: data.call_id, doctorId: doctor.id }, 'Bland AI booking call initiated');
 
@@ -235,7 +264,7 @@ class BlandAIProvider implements IVoiceAIProvider {
         return { status: 'failed' };
       }
 
-      const data = await response.json();
+      const data = await response.json() as BlandCallStatusResponse;
 
       // Map Bland AI status to our status
       let status: 'pending' | 'in_progress' | 'completed' | 'failed';
@@ -265,7 +294,7 @@ class BlandAIProvider implements IVoiceAIProvider {
             result: {
               success: true,
               callId,
-              doctorId: metadata.doctorId,
+              doctorId: metadata.doctorId || '',
               nextAvailable: analysis.next_available_date ? new Date(analysis.next_available_date) : undefined,
               notes: analysis.summary,
               rawTranscript: data.transcript,
@@ -354,7 +383,7 @@ class VapiProvider implements IVoiceAIProvider {
         };
       }
 
-      const data = await response.json();
+      const data = await response.json() as VapiCallResponse;
 
       return {
         success: true,
@@ -430,7 +459,7 @@ class VapiProvider implements IVoiceAIProvider {
         };
       }
 
-      const data = await response.json();
+      const data = await response.json() as VapiCallResponse;
 
       return {
         success: true,
@@ -465,7 +494,7 @@ class VapiProvider implements IVoiceAIProvider {
         return { status: 'failed' };
       }
 
-      const data = await response.json();
+      const data = await response.json() as VapiCallResponse;
 
       let status: 'pending' | 'in_progress' | 'completed' | 'failed';
       switch (data.status) {

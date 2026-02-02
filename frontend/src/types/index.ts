@@ -238,3 +238,158 @@ export const DEFAULT_COUNTRIES: Country[] = [
   { code: 'BR', name: 'Brazil', phone_code: '+55', distance_unit: 'km', locale: 'pt-BR' },
   { code: 'MX', name: 'Mexico', phone_code: '+52', distance_unit: 'km', locale: 'es-MX' },
 ];
+
+// Invoice types
+export type InvoiceStatus = 'draft' | 'sent' | 'viewed' | 'paid' | 'cancelled' | 'factored';
+
+export interface LineItem {
+  description: string;
+  quantity: number;
+  unit_price: number;
+  amount: number;
+}
+
+export interface Invoice {
+  id: string;
+  creator_id: string;
+  creator_wallet: string;
+  creator_email?: string | null;
+  client_name: string;
+  client_email: string;
+  client_wallet?: string | null;
+  invoice_number: string;
+  title?: string | null;
+  description?: string | null;
+  amount: number;
+  currency: string;
+  issue_date: string;
+  due_date: string;
+  status: InvoiceStatus;
+  sent_at?: string | null;
+  viewed_at?: string | null;
+  paid_at?: string | null;
+  cancelled_at?: string | null;
+  payment_signature?: string | null;
+  is_factored: boolean;
+  line_items: LineItem[];
+  notes?: string | null;
+  terms?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface CreateInvoiceRequest {
+  creator_id: string;
+  creator_wallet: string;
+  creator_email?: string;
+  client_name: string;
+  client_email: string;
+  client_wallet?: string;
+  invoice_number: string;
+  title?: string;
+  description?: string;
+  amount: number;
+  currency?: string;
+  due_date: string;
+  line_items?: LineItem[];
+  notes?: string;
+  terms?: string;
+}
+
+export interface InvoiceStats {
+  total: number;
+  draft: number;
+  sent: number;
+  viewed: number;
+  paid: number;
+  factored: number;
+  cancelled: number;
+  totalAmount: number;
+  paidAmount: number;
+  outstandingAmount: number;
+}
+
+// Factoring types
+export type FactoringStatus = 'pending' | 'disbursed' | 'settled' | 'defaulted';
+export type CreditTier = 'New' | 'Starting' | 'Building' | 'Fair' | 'Good' | 'Great' | 'Excellent';
+
+export interface InvoiceFactoring {
+  id: string;
+  invoice_id: string;
+  user_id: string;
+  orni_score_snapshot: number;
+  credit_tier: CreditTier;
+  invoice_amount: number;
+  advance_rate: number;
+  advance_amount: number;
+  fee_percentage: number;
+  fee_amount: number;
+  loan_state_pda?: string | null;
+  disbursement_signature?: string | null;
+  settlement_signature?: string | null;
+  status: FactoringStatus;
+  disbursed_at?: string | null;
+  settled_at?: string | null;
+  defaulted_at?: string | null;
+  due_date: string;
+  grace_period_ends?: string | null;
+  collection_period_ends?: string | null;
+  default_date?: string | null;
+  days_overdue: number;
+  collection_fee_applied: boolean;
+  collection_fee_amount: number;
+  reminder_count: number;
+  last_reminder_at?: string | null;
+  amount_repaid: number;
+  remaining_balance?: number | null;
+  created_at?: string;
+  updated_at?: string;
+  invoice?: Invoice;
+}
+
+export interface FactoringEligibility {
+  eligible: boolean;
+  reason?: string;
+  terms?: {
+    invoiceAmount: number;
+    advanceRate: number;
+    advanceAmount: number;
+    feePercentage: number;
+    feeAmount: number;
+    creditTier: CreditTier;
+    orniScore: number;
+  };
+}
+
+export interface FactoringConfig {
+  id: number;
+  min_invoice_amount: number;
+  max_invoice_amount: number;
+  max_days_to_due: number;
+  min_orni_score: number;
+  grace_period_days: number;
+  collection_period_days: number;
+  default_period_days: number;
+  collection_fee_percentage: number;
+  is_active: boolean;
+}
+
+export interface FactoringTier {
+  id: number;
+  tier: CreditTier;
+  min_score: number;
+  max_amount: number;
+  advance_rate: number;
+  fee_percentage: number;
+}
+
+export interface FactoringStats {
+  total: number;
+  pending: number;
+  disbursed: number;
+  settled: number;
+  defaulted: number;
+  totalAdvanced: number;
+  totalRepaid: number;
+  totalFees: number;
+}

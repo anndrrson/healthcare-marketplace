@@ -15,6 +15,16 @@ import {
   CredentialSystem,
   AvailabilityReport,
   ReportResult,
+  Invoice,
+  CreateInvoiceRequest,
+  InvoiceStatus,
+  InvoiceStats,
+  InvoiceFactoring,
+  FactoringEligibility,
+  FactoringConfig,
+  FactoringTier,
+  FactoringStats,
+  FactoringStatus,
 } from '@/types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
@@ -312,6 +322,174 @@ class ApiClient {
     }>;
   }> {
     return this.fetch('/api/symptoms/list');
+  }
+
+  // Invoice endpoints
+  async createInvoice(data: CreateInvoiceRequest): Promise<{ message: string; invoice: Invoice }> {
+    return this.fetch('/api/invoices', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async getInvoice(id: string): Promise<Invoice> {
+    return this.fetch(`/api/invoices/${id}`);
+  }
+
+  async getInvoices(params?: {
+    status?: InvoiceStatus;
+    page?: number;
+    limit?: number;
+  }): Promise<PaginatedResponse<Invoice>> {
+    const searchParams = new URLSearchParams();
+
+    if (params) {
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          searchParams.set(key, String(value));
+        }
+      });
+    }
+
+    return this.fetch(`/api/invoices?${searchParams.toString()}`);
+  }
+
+  async updateInvoice(
+    id: string,
+    data: Partial<CreateInvoiceRequest> & { status?: InvoiceStatus }
+  ): Promise<{ message: string; invoice: Invoice }> {
+    return this.fetch(`/api/invoices/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  async sendInvoice(id: string): Promise<{ message: string; invoice: Invoice }> {
+    return this.fetch(`/api/invoices/${id}/send`, {
+      method: 'POST',
+    });
+  }
+
+  async cancelInvoice(id: string): Promise<{ message: string; invoice: Invoice }> {
+    return this.fetch(`/api/invoices/${id}/cancel`, {
+      method: 'POST',
+    });
+  }
+
+  async deleteInvoice(id: string): Promise<{ message: string }> {
+    return this.fetch(`/api/invoices/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  async getInvoiceStats(): Promise<InvoiceStats> {
+    return this.fetch('/api/invoices/stats');
+  }
+
+  async recordInvoicePayment(
+    id: string,
+    paymentSignature: string
+  ): Promise<{ message: string; invoice: Invoice }> {
+    return this.fetch(`/api/invoices/${id}/payment`, {
+      method: 'POST',
+      body: JSON.stringify({ paymentSignature }),
+    });
+  }
+
+  async getPaymentDestination(
+    id: string,
+    lendingVaultAddress: string
+  ): Promise<{
+    destination: string;
+    isFactored: boolean;
+    factoringId?: string;
+  }> {
+    return this.fetch(
+      `/api/invoices/${id}/payment-destination?lendingVaultAddress=${lendingVaultAddress}`
+    );
+  }
+
+  // Factoring endpoints
+  async checkFactoringEligibility(
+    invoiceId: string,
+    orniScore: number
+  ): Promise<FactoringEligibility> {
+    return this.fetch(
+      `/api/factoring/eligibility?invoiceId=${invoiceId}&orniScore=${orniScore}`
+    );
+  }
+
+  async requestFactoring(
+    invoiceId: string,
+    orniScore: number
+  ): Promise<{ message: string; factoring: InvoiceFactoring }> {
+    return this.fetch('/api/factoring/request', {
+      method: 'POST',
+      body: JSON.stringify({ invoiceId, orniScore }),
+    });
+  }
+
+  async buildBorrowTransaction(factoringId: string): Promise<{
+    message: string;
+    transaction: {
+      factoringId: string;
+      advanceAmount: number;
+      borrowerWallet: string;
+      transactionMessage: string;
+    };
+  }> {
+    return this.fetch(`/api/factoring/${factoringId}/build-transaction`, {
+      method: 'POST',
+    });
+  }
+
+  async confirmFactoringDisbursement(
+    factoringId: string,
+    loanStatePda: string,
+    disbursementSignature: string
+  ): Promise<{ message: string; factoring: InvoiceFactoring }> {
+    return this.fetch('/api/factoring/confirm-disbursement', {
+      method: 'POST',
+      body: JSON.stringify({ factoringId, loanStatePda, disbursementSignature }),
+    });
+  }
+
+  async getFactoring(id: string): Promise<InvoiceFactoring> {
+    return this.fetch(`/api/factoring/${id}`);
+  }
+
+  async getFactoringByInvoice(invoiceId: string): Promise<InvoiceFactoring> {
+    return this.fetch(`/api/factoring/invoice/${invoiceId}`);
+  }
+
+  async getUserFactorings(params?: {
+    status?: FactoringStatus;
+    page?: number;
+    limit?: number;
+  }): Promise<PaginatedResponse<InvoiceFactoring>> {
+    const searchParams = new URLSearchParams();
+
+    if (params) {
+      Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          searchParams.set(key, String(value));
+        }
+      });
+    }
+
+    return this.fetch(`/api/factoring?${searchParams.toString()}`);
+  }
+
+  async getFactoringStats(): Promise<FactoringStats> {
+    return this.fetch('/api/factoring/stats');
+  }
+
+  async getFactoringConfig(): Promise<FactoringConfig> {
+    return this.fetch('/api/factoring/config');
+  }
+
+  async getFactoringTiers(): Promise<FactoringTier[]> {
+    return this.fetch('/api/factoring/tiers');
   }
 }
 

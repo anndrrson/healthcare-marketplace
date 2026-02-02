@@ -51,16 +51,12 @@ export class DoctorService {
 
     let latitude = params.latitude;
     let longitude = params.longitude;
-    const countryCode = params.country_code || 'US';
 
     // Determine distance unit (use provided, or country default)
     let distanceUnit: DistanceUnit = params.distance_unit as DistanceUnit;
     if (!distanceUnit) {
       distanceUnit = await countryService.getDistanceUnit(countryCode);
     }
-
-    // Get postal code (support both postal_code and legacy zip parameter)
-    const postalCode = params.postal_code || params.zip;
 
     // If postal code is provided but no coordinates, get coordinates
     if (!latitude || !longitude) {

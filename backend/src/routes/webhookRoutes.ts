@@ -15,8 +15,11 @@ import crypto from 'crypto';
 
 const router = Router();
 
-// Webhook secret for verification (should be in env vars)
-const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET || 'your-webhook-secret';
+// Generic webhook secret - used by verifyWebhookSignature when BLAND_AI_WEBHOOK_SECRET is not set
+const GENERIC_WEBHOOK_SECRET = process.env.WEBHOOK_SECRET || 'your-webhook-secret';
+
+// Export for use in other webhook handlers
+export { GENERIC_WEBHOOK_SECRET };
 
 /**
  * Verify webhook signature
@@ -53,7 +56,8 @@ router.post('/bland-ai', async (req: Request, res: Response) => {
     // Verify signature if secret is configured
     if (blandSecret && !verifyWebhookSignature(JSON.stringify(req.body), signature, blandSecret)) {
       logger.warn('Invalid Bland AI webhook signature');
-      return res.status(401).json({ error: 'Invalid signature' });
+      res.status(401).json({ error: 'Invalid signature' });
+      return;
     }
 
     const {

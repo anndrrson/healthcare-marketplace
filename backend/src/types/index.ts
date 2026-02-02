@@ -336,3 +336,167 @@ export interface CountryPreferences {
   credential_systems: CredentialSystem[];
   insurance_providers: InsuranceProvider[];
 }
+
+// Invoice types
+export const InvoiceStatus = z.enum(['draft', 'sent', 'viewed', 'paid', 'cancelled', 'factored']);
+export type InvoiceStatus = z.infer<typeof InvoiceStatus>;
+
+export const LineItemSchema = z.object({
+  description: z.string().min(1).max(500),
+  quantity: z.number().positive(),
+  unit_price: z.number().positive(),  // In smallest unit
+  amount: z.number().positive(),      // quantity * unit_price
+});
+export type LineItem = z.infer<typeof LineItemSchema>;
+
+export const InvoiceSchema = z.object({
+  id: z.string().uuid(),
+  creator_id: z.string().min(1),
+  creator_wallet: z.string().length(44),
+  creator_email: z.string().email().nullable().optional(),
+  client_name: z.string().min(1).max(255),
+  client_email: z.string().email().max(255),
+  client_wallet: z.string().length(44).nullable().optional(),
+  invoice_number: z.string().min(1).max(50),
+  title: z.string().max(255).nullable().optional(),
+  description: z.string().nullable().optional(),
+  amount: z.number().int().positive(),  // In smallest unit (6 decimals for USDC)
+  currency: z.string().default('USDC'),
+  issue_date: z.string(),
+  due_date: z.string(),
+  status: InvoiceStatus.default('draft'),
+  sent_at: z.string().datetime().nullable().optional(),
+  viewed_at: z.string().datetime().nullable().optional(),
+  paid_at: z.string().datetime().nullable().optional(),
+  cancelled_at: z.string().datetime().nullable().optional(),
+  payment_signature: z.string().nullable().optional(),
+  is_factored: z.boolean().default(false),
+  line_items: z.array(LineItemSchema).default([]),
+  notes: z.string().nullable().optional(),
+  terms: z.string().nullable().optional(),
+  created_at: z.string().datetime().optional(),
+  updated_at: z.string().datetime().optional(),
+});
+export type Invoice = z.infer<typeof InvoiceSchema>;
+
+export const CreateInvoiceSchema = z.object({
+  creator_id: z.string().min(1),
+  creator_wallet: z.string().length(44),
+  creator_email: z.string().email().optional(),
+  client_name: z.string().min(1).max(255),
+  client_email: z.string().email().max(255),
+  client_wallet: z.string().length(44).optional(),
+  invoice_number: z.string().min(1).max(50),
+  title: z.string().max(255).optional(),
+  description: z.string().optional(),
+  amount: z.number().int().positive(),
+  currency: z.string().default('USDC'),
+  due_date: z.string(),
+  line_items: z.array(LineItemSchema).optional(),
+  notes: z.string().optional(),
+  terms: z.string().optional(),
+});
+export type CreateInvoice = z.infer<typeof CreateInvoiceSchema>;
+
+export const UpdateInvoiceSchema = z.object({
+  client_name: z.string().min(1).max(255).optional(),
+  client_email: z.string().email().max(255).optional(),
+  client_wallet: z.string().length(44).optional(),
+  title: z.string().max(255).optional(),
+  description: z.string().optional(),
+  amount: z.number().int().positive().optional(),
+  due_date: z.string().optional(),
+  line_items: z.array(LineItemSchema).optional(),
+  notes: z.string().optional(),
+  terms: z.string().optional(),
+  status: InvoiceStatus.optional(),
+});
+export type UpdateInvoice = z.infer<typeof UpdateInvoiceSchema>;
+
+// Factoring types
+export const FactoringStatus = z.enum(['pending', 'disbursed', 'settled', 'defaulted']);
+export type FactoringStatus = z.infer<typeof FactoringStatus>;
+
+export const CreditTier = z.enum(['New', 'Starting', 'Building', 'Fair', 'Good', 'Great', 'Excellent']);
+export type CreditTier = z.infer<typeof CreditTier>;
+
+export const InvoiceFactoringSchema = z.object({
+  id: z.string().uuid(),
+  invoice_id: z.string().uuid(),
+  user_id: z.string().min(1),
+  orni_score_snapshot: z.number().int().min(0).max(1000),
+  credit_tier: CreditTier,
+  invoice_amount: z.number().int().positive(),
+  advance_rate: z.number().min(0).max(1),
+  advance_amount: z.number().int().positive(),
+  fee_percentage: z.number().min(0).max(100),
+  fee_amount: z.number().int().nonnegative(),
+  loan_state_pda: z.string().length(44).nullable().optional(),
+  disbursement_signature: z.string().nullable().optional(),
+  settlement_signature: z.string().nullable().optional(),
+  status: FactoringStatus.default('pending'),
+  disbursed_at: z.string().datetime().nullable().optional(),
+  settled_at: z.string().datetime().nullable().optional(),
+  defaulted_at: z.string().datetime().nullable().optional(),
+  due_date: z.string(),
+  grace_period_ends: z.string().nullable().optional(),
+  collection_period_ends: z.string().nullable().optional(),
+  default_date: z.string().nullable().optional(),
+  days_overdue: z.number().int().nonnegative().default(0),
+  collection_fee_applied: z.boolean().default(false),
+  collection_fee_amount: z.number().int().nonnegative().default(0),
+  reminder_count: z.number().int().nonnegative().default(0),
+  last_reminder_at: z.string().datetime().nullable().optional(),
+  amount_repaid: z.number().int().nonnegative().default(0),
+  remaining_balance: z.number().int().nonnegative().nullable().optional(),
+  created_at: z.string().datetime().optional(),
+  updated_at: z.string().datetime().optional(),
+});
+export type InvoiceFactoring = z.infer<typeof InvoiceFactoringSchema>;
+
+export interface FactoringTerms {
+  eligible: boolean;
+  ineligibility_reason: string | null;
+  tier: CreditTier | null;
+  advance_rate: number | null;
+  advance_amount: number | null;
+  fee_percentage: number | null;
+  fee_amount: number | null;
+  max_allowed: number | null;
+}
+
+export interface FactoringEligibilityResponse {
+  eligible: boolean;
+  reason?: string;
+  terms?: {
+    invoiceAmount: number;
+    advanceRate: number;
+    advanceAmount: number;
+    feePercentage: number;
+    feeAmount: number;
+    creditTier: CreditTier;
+    orniScore: number;
+  };
+}
+
+export interface FactoringConfig {
+  id: number;
+  min_invoice_amount: number;
+  max_invoice_amount: number;
+  max_days_to_due: number;
+  min_orni_score: number;
+  grace_period_days: number;
+  collection_period_days: number;
+  default_period_days: number;
+  collection_fee_percentage: number;
+  is_active: boolean;
+}
+
+export interface FactoringTier {
+  id: number;
+  tier: CreditTier;
+  min_score: number;
+  max_amount: number;
+  advance_rate: number;
+  fee_percentage: number;
+}

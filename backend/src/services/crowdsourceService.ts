@@ -6,7 +6,7 @@
  * System aggregates reports to build real-time availability picture
  */
 
-import { query, transaction } from '../config/database.js';
+import { query } from '../config/database.js';
 import { logger } from '../utils/logger.js';
 import crypto from 'crypto';
 import { cacheService, CACHE_TTL } from './cacheService.js';
@@ -198,7 +198,7 @@ class CrowdsourceService {
       [doctorId]
     );
 
-    return result.rows[0] || null;
+    return (result.rows[0] as DoctorFreshness) || null;
   }
 
   /**
