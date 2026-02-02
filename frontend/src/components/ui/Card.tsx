@@ -1,22 +1,34 @@
 'use client';
 
 import { HTMLAttributes, forwardRef } from 'react';
+import { motion, HTMLMotionProps } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
-  variant?: 'default' | 'bordered' | 'elevated';
+  variant?: 'default' | 'bordered' | 'elevated' | 'glass';
   padding?: 'none' | 'sm' | 'md' | 'lg';
+  hoverable?: boolean;
+  animate?: boolean;
 }
 
 const Card = forwardRef<HTMLDivElement, CardProps>(
   (
-    { className, variant = 'default', padding = 'md', children, ...props },
+    {
+      className,
+      variant = 'default',
+      padding = 'md',
+      hoverable = false,
+      animate = false,
+      children,
+      ...props
+    },
     ref
   ) => {
     const variants = {
       default: 'bg-white border border-gray-200 shadow-card',
       bordered: 'bg-white border-2 border-gray-200',
       elevated: 'bg-white shadow-lg',
+      glass: 'glass',
     };
 
     const paddings = {
@@ -26,6 +38,32 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
       lg: 'p-8',
     };
 
+    const hoverStyles = hoverable
+      ? 'transition-all duration-300 hover:-translate-y-1 hover:shadow-card-hover cursor-pointer'
+      : 'transition-shadow duration-200';
+
+    if (animate) {
+      const MotionCard = motion.div as React.FC<HTMLMotionProps<'div'>>;
+      return (
+        <MotionCard
+          ref={ref as React.Ref<HTMLDivElement>}
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, ease: 'easeOut' }}
+          className={cn(
+            'rounded-lg',
+            variants[variant],
+            paddings[padding],
+            hoverStyles,
+            className
+          )}
+          {...(props as HTMLMotionProps<'div'>)}
+        >
+          {children}
+        </MotionCard>
+      );
+    }
+
     return (
       <div
         ref={ref}
@@ -33,6 +71,7 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
           'rounded-lg',
           variants[variant],
           paddings[padding],
+          hoverStyles,
           className
         )}
         {...props}

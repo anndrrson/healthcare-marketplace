@@ -10,6 +10,11 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
+import { Avatar } from '@/components/ui/Avatar';
+import { DoctorCardSkeleton, SearchResultsSkeleton } from '@/components/ui/Skeleton';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { StaggerContainer, StaggerItem } from '@/components/ui/PageTransition';
+import { useErrorToast } from '@/components/ui/Toast';
 import {
   Search,
   MapPin,
@@ -18,10 +23,8 @@ import {
   CheckCircle,
   Clock,
   Filter,
-  X,
   ChevronLeft,
   ChevronRight,
-  Loader2,
   Globe,
   MessageSquare,
 } from 'lucide-react';
@@ -37,10 +40,14 @@ import {
 // Loading fallback for search page
 function SearchPageLoading() {
   return (
-    <div className="flex items-center justify-center min-h-[60vh]">
-      <div className="text-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary-600 mx-auto mb-4" />
-        <p className="text-secondary-600">Loading search...</p>
+    <div className="min-h-screen bg-gray-50">
+      <div className="bg-white border-b border-gray-200 sticky top-16 z-40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="skeleton h-12 w-full rounded-lg" />
+        </div>
+      </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <SearchResultsSkeleton count={3} />
       </div>
     </div>
   );
@@ -58,6 +65,7 @@ export default function SearchPage() {
 function SearchPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const showError = useErrorToast();
 
   // Search state
   const [specialty, setSpecialty] = useState(searchParams.get('specialty') || '');
@@ -136,6 +144,13 @@ function SearchPageContent() {
       }),
     enabled: !!specialty,
   });
+
+  // Show error toast on search error
+  useEffect(() => {
+    if (error) {
+      showError(error instanceof Error ? error.message : 'Failed to search doctors');
+    }
+  }, [error, showError]);
 
   // Update URL when search params change
   useEffect(() => {
@@ -299,40 +314,40 @@ function SearchPageContent() {
       {/* Results */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {!specialty ? (
-          <div className="text-center py-20">
-            <Search className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-            <h2 className="text-xl font-semibold text-gray-900 mb-2">
-              Start Your Search
-            </h2>
-            <p className="text-gray-600">
-              Select a specialty to find available doctors near you.
-            </p>
-          </div>
+          <EmptyState
+            illustration="search"
+            title="Start Your Search"
+            description="Select a specialty to find available doctors near you."
+          />
         ) : isLoading ? (
-          <div className="text-center py-20">
-            <Loader2 className="h-12 w-12 text-primary-600 mx-auto mb-4 animate-spin" />
-            <p className="text-gray-600">Searching for doctors...</p>
-          </div>
+          <SearchResultsSkeleton count={5} />
         ) : error ? (
-          <div className="text-center py-20">
-            <X className="h-12 w-12 text-red-400 mx-auto mb-4" />
-            <h2 className="text-xl font-semibold text-gray-900 mb-2">
-              Search Error
-            </h2>
-            <p className="text-gray-600">
-              {error instanceof Error ? error.message : 'Unable to search doctors'}
-            </p>
-          </div>
+          <EmptyState
+            illustration="error"
+            title="Search Error"
+            description={error instanceof Error ? error.message : 'Unable to search doctors'}
+            primaryAction={{
+              label: 'Try Again',
+              onClick: () => window.location.reload(),
+            }}
+          />
         ) : searchResults?.results.length === 0 ? (
-          <div className="text-center py-20">
-            <MapPin className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-            <h2 className="text-xl font-semibold text-gray-900 mb-2">
-              No Doctors Found
-            </h2>
-            <p className="text-gray-600">
-              Try expanding your search radius or changing your filters.
-            </p>
-          </div>
+          <EmptyState
+            illustration="location"
+            title="No Doctors Found"
+            description="Try expanding your search radius or changing your filters."
+            primaryAction={{
+              label: 'Expand Radius',
+              onClick: () => setRadius('100'),
+            }}
+            secondaryAction={{
+              label: 'Clear Filters',
+              onClick: () => {
+                setInsurance('');
+                setRadius('25');
+              },
+            }}
+          />
         ) : (
           <>
             <div className="mb-6 flex items-center justify-between">
@@ -342,15 +357,16 @@ function SearchPageContent() {
               </p>
             </div>
 
-            <div className="space-y-4">
+            <StaggerContainer className="space-y-4">
               {searchResults?.results.map((doctor) => (
-                <DoctorCard
-                  key={doctor.id}
-                  doctor={doctor}
-                  distanceUnit={distanceUnit}
-                />
+                <StaggerItem key={doctor.id}>
+                  <DoctorCard
+                    doctor={doctor}
+                    distanceUnit={distanceUnit}
+                  />
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerContainer>
 
             {/* Pagination */}
             {searchResults && searchResults.pages > 1 && (
@@ -399,7 +415,7 @@ function DoctorCard({
 
   if (showFeedback) {
     return (
-      <Card className="p-4">
+      <Card className="p-4" animate>
         <AvailabilityFeedback
           doctorId={doctor.id}
           doctorName={doctor.name}
@@ -410,15 +426,11 @@ function DoctorCard({
   }
 
   return (
-    <Card className="hover:shadow-card-hover transition-shadow">
+    <Card hoverable>
       <div className="flex flex-col md:flex-row gap-6 p-6">
         {/* Avatar */}
         <div className="flex-shrink-0">
-          <div className="w-20 h-20 bg-primary-100 rounded-full flex items-center justify-center">
-            <span className="text-2xl font-bold text-primary-600">
-              {doctor.name.split(' ').slice(1).map(n => n[0]).join('')}
-            </span>
-          </div>
+          <Avatar name={doctor.name} size="lg" />
         </div>
 
         {/* Info */}
@@ -426,7 +438,7 @@ function DoctorCard({
           <div className="flex items-start justify-between gap-4">
             <div>
               <Link href={`/doctor/${doctor.id}`}>
-                <h3 className="text-lg font-semibold text-gray-900 hover:text-primary-600">
+                <h3 className="text-lg font-semibold text-gray-900 hover:text-primary-600 transition-colors">
                   {doctor.name}
                 </h3>
               </Link>
@@ -458,7 +470,7 @@ function DoctorCard({
             {doctor.phone && (
               <a
                 href={`tel:${doctor.phone}`}
-                className="flex items-center gap-1 hover:text-primary-600"
+                className="flex items-center gap-1 hover:text-primary-600 transition-colors"
               >
                 <Phone className="h-4 w-4" />
                 <span>{doctor.phone}</span>
@@ -475,7 +487,7 @@ function DoctorCard({
               />
             )}
             {doctor.accepts_new_patients && (
-              <Badge variant="success">
+              <Badge variant="success" dot dotColor="green">
                 <CheckCircle className="h-3 w-3 mr-1" />
                 Accepting New Patients
               </Badge>
@@ -531,7 +543,7 @@ function DoctorCard({
           </Link>
           <button
             onClick={() => setShowFeedback(true)}
-            className="flex items-center justify-center gap-1 text-sm text-gray-500 hover:text-primary-600 py-2"
+            className="flex items-center justify-center gap-1 text-sm text-gray-500 hover:text-primary-600 py-2 transition-colors"
           >
             <MessageSquare className="h-4 w-4" />
             Report availability
